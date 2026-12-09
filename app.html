@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twitter Sentiment Analyzer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background-color: #ffffff;
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            border-right: 1px solid #eff3f4;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .logo {
+            color: #1d9bf0;
+            font-weight: bold;
+            font-size: 28px;
+            margin-bottom: 32px;
+            cursor: pointer;
+        }
+
+        .nav {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-size: 20px;
+            transition: background-color 0.2s;
+        }
+
+        .nav-item:hover {
+            background-color: #f7f9fa;
+        }
+
+        .nav-item.active {
+            background-color: #f7f9fa;
+        }
+
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+        }
+
+        .post-button {
+            width: 100%;
+            background-color: #1d9bf0;
+            color: white;
+            border: none;
+            border-radius: 9999px;
+            padding: 12px 32px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 16px;
+        }
+
+        .post-button:hover {
+            background-color: #1a8cd8;
+        }
+
+        .profile-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-top: 16px;
+        }
+
+        .profile-section:hover {
+            background-color: #f7f9fa;
+        }
+
+        .profile-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+
+        .main-content {
+            flex: 1;
+            border-left: 1px solid #eff3f4;
+            border-right: 1px solid #eff3f4;
+            max-width: 600px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .main-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dashboard {
+            flex: 1;
+            border-left: 1px solid #eff3f4;
+            border-right: 1px solid #eff3f4;
+            max-width: 600px;
+            overflow-y: auto;
+            display: none;
+            flex-direction: column;
+        }
+
+        .dashboard.active {
+            display: flex;
+        }
+
+        .feed-header {
+            position: sticky;
+            top: 0;
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid #eff3f4;
+            padding: 16px;
+            z-index: 10;
+        }
+
+        .feed-header h2 {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .compose-section {
+            border-bottom: 1px solid #eff3f4;
+            padding: 16px;
+            display: flex;
+            gap: 16px;
+        }
+
+        .compose-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+        }
+
+        .compose-form {
+            flex: 1;
+        }
+
+        .compose-textarea {
+            width: 100%;
+            font-size: 20px;
+            border: none;
+            outline: none;
+            resize: none;
+            font-family: inherit;
+            color: #000;
+        }
+
+        .compose-textarea::placeholder {
+            color: #71767b;
+        }
+
+        .compose-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
+
+        .compose-button {
+            background-color: #1d9bf0;
+            color: white;
+            border: none;
+            border-radius: 9999px;
+            padding: 8px 24px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .compose-button:hover {
+            background-color: #1a8cd8;
+        }
+
+        .compose-button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .posts-container {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .post-card {
+            border-bottom: 1px solid #eff3f4;
+            padding: 16px;
+            transition: background-color 0.2s;
+        }
+
+        .post-card:hover {
+            background-color: #f7f9fa;
+        }
+
+        .post-header {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .post-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+        }
+
+        .post-content-wrapper {
+            flex: 1;
+        }
+
+        .post-author-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+            flex-wrap: wrap;
+        }
+
+        .post-author-name {
+            font-weight: bold;
+            color: #000;
+        }
+
+        .post-author-handle {
+            color: #71767b;
+        }
+
+        .post-timestamp {
+            color: #71767b;
+            font-size: 13px;
+        }
+
+        .post-text {
+            font-size: 15px;
+            color: #000;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .sentiment-box {
+            background-color: #f7f9fa;
+            border: 1px solid #eff3f4;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .sentiment-label {
+            font-size: 13px;
+            color: #71767b;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .sentiment-value {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .sentiment-positive {
+            color: #31a24c;
+        }
+
+        .sentiment-negative {
+            color: #e0245e;
+        }
+
+        .sentiment-neutral {
+            color: #ffc500;
+        }
+
+        .sentiment-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: #ccc;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .sentiment-bar {
+            height: 100%;
+            border-radius: 4px;
+        }
+
+        .sentiment-bar-positive {
+            background-color: #31a24c;
+        }
+
+        .sentiment-bar-negative {
+            background-color: #e0245e;
+        }
+
+        .sentiment-bar-neutral {
+            background-color: #ffc500;
+        }
+
+        .sentiment-confidence {
+            font-size: 12px;
+            color: #71767b;
+        }
+
+        .post-actions {
+            display: flex;
+            justify-content: space-between;
+            max-width: 425px;
+            color: #71767b;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        .action-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .action-group:hover {
+            color: #1d9bf0;
+        }
+
+        .action-icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        .right-sidebar {
+            width: 320px;
+            padding: 16px;
+            display: none;
+        }
+
+        .search-box {
+            background-color: #eff3f4;
+            border-radius: 9999px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .search-box input {
+            background: none;
+            border: none;
+            outline: none;
+            flex: 1;
+            font-size: 15px;
+            font-family: inherit;
+        }
+
+        .dashboard-content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .chart-container {
+            background: white;
+            border: 1px solid #eff3f4;
+            border-radius: 12px;
+            padding: 16px;
+            position: relative;
+            height: 350px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-container canvas {
+            max-height: 280px !important;
+            width: 100% !important;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #000;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid #eff3f4;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #1d9bf0;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #71767b;
+        }
+
+        @media (min-width: 1024px) {
+            .right-sidebar {
+                display: block;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 70px;
+                padding: 8px;
+            }
+
+            .nav-item span {
+                display: none;
+            }
+
+            .logo {
+                font-size: 20px;
+                margin-bottom: 16px;
+            }
+
+            .post-button {
+                width: 40px;
+                height: 40px;
+                padding: 0;
+                border-radius: 50%;
+                font-size: 20px;
+                margin-top: 8px;
+            }
+
+            .profile-section {
+                display: none;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 24px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-header {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 16px;
+        }
+
+        .modal-textarea {
+            width: 100%;
+            font-size: 16px;
+            border: 1px solid #eff3f4;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+            margin-bottom: 16px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .modal-button {
+            padding: 8px 24px;
+            border: none;
+            border-radius: 9999px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .modal-button-cancel {
+            background-color: #f7f9fa;
+            color: #000;
+        }
+
+        .modal-button-cancel:hover {
+            background-color: #eff3f4;
+        }
+
+        .modal-button-submit {
+            background-color: #1d9bf0;
+            color: white;
+        }
+
+        .modal-button-submit:hover {
+            background-color: #1a8cd8;
+        }
+
+        .modal-button-submit:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .comments-section {
+            margin-top: 12px;
+            border-top: 1px solid #eff3f4;
+            padding-top: 12px;
+            display: none;
+        }
+
+        .comments-section.active {
+            display: block;
+        }
+
+        .comment-form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .comment-input {
+            flex: 1;
+            border: 1px solid #eff3f4;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+
+        .comment-submit {
+            background-color: #1d9bf0;
+            color: white;
+            border: none;
+            border-radius: 9999px;
+            padding: 6px 16px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .comment-submit:hover {
+            background-color: #1a8cd8;
+        }
+
+        .comment-submit:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .comments-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .comment-item {
+            background-color: #f7f9fa;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .comment-author {
+            font-weight: bold;
+            color: #000;
+            margin-bottom: 4px;
+        }
+
+        .comment-text {
+            color: #000;
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+
+        .comment-sentiment {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .comment-sentiment-positive {
+            background-color: #e8f5e9;
+            color: #31a24c;
+        }
+
+        .comment-sentiment-negative {
+            background-color: #fce4ec;
+            color: #e0245e;
+        }
+
+        .comment-sentiment-neutral {
+            background-color: #fff8e1;
+            color: #ffc500;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo" onclick="goHome()">𝕏</div>
+        <nav class="nav">
+            <div class="nav-item active" onclick="goHome()">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2s9 5 20 5a9.5 9.5 0 00-9-5.5c4.75 2.25 7-7 7-7"/>
+                </svg>
+                <span>Home</span>
+            </div>
+            <div class="nav-item" onclick="goDashboard()">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="19" cy="12" r="1"></circle>
+                    <circle cx="5" cy="12" r="1"></circle>
+                </svg>
+                <span>Analytics</span>
+            </div>
+            <div class="nav-item">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.35-4.35"></path>
+                </svg>
+                <span>Explore</span>
+            </div>
+            <div class="nav-item">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span>Notifications</span>
+            </div>
+            <div class="nav-item">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+                <span>Messages</span>
+            </div>
+            <div class="nav-item">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                <span>Bookmarks</span>
+            </div>
+            <div class="nav-item">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>Profile</span>
+            </div>
+        </nav>
+        <button class="post-button" onclick="openPostModal()">Post</button>
+        <div class="profile-section">
+            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=User" alt="Profile" class="profile-avatar">
+            <div>
+                <div style="font-weight: bold; font-size: 14px;">Your Name</div>
+                <div style="color: #71767b; font-size: 13px;">@yourhandle</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content active">
+        <div class="feed-header">
+            <h2>Home</h2>
+        </div>
+
+        <div class="compose-section">
+            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=User" alt="Your avatar" class="compose-avatar">
+            <div class="compose-form">
+                <textarea class="compose-textarea" id="composeTextarea" placeholder="What's happening!?" rows="3"></textarea>
+                <div class="compose-actions">
+                    <button class="compose-button" onclick="postTweet()">Post</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="posts-container" id="posts-container"></div>
+    </div>
+
+    <div class="dashboard">
+        <div class="feed-header">
+            <h2>Analytics</h2>
+        </div>
+        <div class="dashboard-content">
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalPosts">0</div>
+                    <div class="stat-label">Total Posts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value sentiment-positive" id="positiveCount">0</div>
+                    <div class="stat-label">Positive</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value sentiment-negative" id="negativeCount">0</div>
+                    <div class="stat-label">Negative</div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="chart-container">
+                    <div class="chart-title">Daily</div>
+                    <canvas id="dailyChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Weekly</div>
+                    <canvas id="weeklyChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Monthly</div>
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Yearly</div>
+                    <canvas id="yearlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-sidebar">
+        <div class="search-box">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <input type="text" placeholder="Search Twitter">
+        </div>
+    </div>
+
+    <div class="modal" id="postModal">
+        <div class="modal-content">
+            <div class="modal-header">Compose new post</div>
+            <textarea class="modal-textarea" id="modalTextarea" placeholder="What's happening!?"></textarea>
+            <div class="modal-actions">
+                <button class="modal-button modal-button-cancel" onclick="closePostModal()">Cancel</button>
+                <button class="modal-button modal-button-submit" onclick="submitPost()">Post</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let posts = [
+            {
+                id: 1,
+                author: {
+                    name: "Alice",
+                    handle: "@alice",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alice"
+                },
+                content: "I'm really enjoying this new product, it's been great!",
+                timestamp: "9:36 AM · Today",
+                date: new Date(),
+                sentiment: {
+                    label: "Positive",
+                    score: 0.92,
+                    color: "positive"
+                },
+                likes: 234,
+                replies: 12,
+                retweets: 45,
+                comments: []
+            },
+            {
+                id: 2,
+                author: {
+                    name: "Bob",
+                    handle: "@bob_dev",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Bob"
+                },
+                content: "Just finished a challenging project. Feeling accomplished!",
+                timestamp: "2:15 PM · Today",
+                date: new Date(),
+                sentiment: {
+                    label: "Positive",
+                    score: 0.88,
+                    color: "positive"
+                },
+                likes: 567,
+                replies: 34,
+                retweets: 123,
+                comments: []
+            },
+            {
+                id: 3,
+                author: {
+                    name: "Charlie",
+                    handle: "@charlie_writes",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Charlie"
+                },
+                content: "The weather today is terrible, really disappointed with the forecast",
+                timestamp: "11:42 AM · Today",
+                date: new Date(),
+                sentiment: {
+                    label: "Negative",
+                    score: 0.85,
+                    color: "negative"
+                },
+                likes: 89,
+                replies: 23,
+                retweets: 34,
+                comments: []
+            },
+            {
+                id: 4,
+                author: {
+                    name: "Diana",
+                    handle: "@diana_art",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Diana"
+                },
+                content: "Just got my new art supplies. Can't wait to start creating!",
+                timestamp: "3:20 PM · Today",
+                date: new Date(),
+                sentiment: {
+                    label: "Positive",
+                    score: 0.95,
+                    color: "positive"
+                },
+                likes: 456,
+                replies: 67,
+                retweets: 234,
+                comments: []
+            },
+            {
+                id: 5,
+                author: {
+                    name: "Eve",
+                    handle: "@eve_tech",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Eve"
+                },
+                content: "This update is okay, nothing special but it works",
+                timestamp: "1:05 PM · Today",
+                date: new Date(),
+                sentiment: {
+                    label: "Neutral",
+                    score: 0.52,
+                    color: "neutral"
+                },
+                likes: 123,
+                replies: 15,
+                retweets: 28,
+                comments: []
+            },
+            {
+                id: 6,
+                author: {
+                    name: "Frank",
+                    handle: "@frank_music",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Frank"
+                },
+                content: "The concert last night was absolutely amazing! Best experience ever!",
+                timestamp: "10:30 AM · Today",
+                date: new Date(),
+                sentiment: {
+                    label: "Positive",
+                    score: 0.97,
+                    color: "positive"
+                },
+                likes: 789,
+                replies: 102,
+                retweets: 345,
+                comments: []
+            },
+            {
+                id: 7,
+                author: {
+                    name: "Grace",
+                    handle: "@grace_fitness",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Grace"
+                },
+                content: "Struggling with motivation today, feeling unmotivated and tired",
+                timestamp: "4:45 PM · Today",
+                date: new Date(),
+                sentiment: {
+                    label: "Negative",
+                    score: 0.78,
+                    color: "negative"
+                },
+                likes: 234,
+                replies: 45,
+                retweets: 67,
+                comments: []
+            },
+            {
+                id: 8,
+                author: {
+                    name: "Henry",
+                    handle: "@henry_cook",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Henry"
+                },
+                content: "Made a delicious dinner tonight. Cooking is therapeutic!",
+                timestamp: "6:15 PM · Today",
+                date: new Date(),
+                sentiment: {
+                    label: "Positive",
+                    score: 0.89,
+                    color: "positive"
+                },
+                likes: 345,
+                replies: 56,
+                retweets: 89,
+                comments: []
+            }
+        ];
+
+        let dailyChart, weeklyChart, monthlyChart, yearlyChart;
+        let naiveBayesModel = null;
+
+        // Load trained model
+        async function loadModel() {
+            try {
+                const response = await fetch('sentiment_model.json');
+                if (response.ok) {
+                    naiveBayesModel = await response.json();
+                    console.log('Trained model loaded successfully');
+                    console.log('Classes:', naiveBayesModel.classes);
+                    console.log('Vocabulary size:', naiveBayesModel.vocabulary.length);
+                } else {
+                    console.log('Model file not found, using fallback model');
+                    loadFallbackModel();
+                }
+            } catch (error) {
+                console.log('Error loading model:', error.message);
+                loadFallbackModel();
+            }
+        }
+
+        // Fallback model if trained model not available
+        function loadFallbackModel() {
+            naiveBayesModel = {
+                classes: ['0', '2', '4'],
+                classPriors: {
+                    '0': 0.25,
+                    '2': 0.25,
+                    '4': 0.5
+                },
+                wordProbs: {
+                    '0': {
+                        'sad': 0.0015, 'hate': 0.0012, 'bad': 0.0011, 'terrible': 0.001, 'worst': 0.0009,
+                        'angry': 0.0008, 'disappointed': 0.0008, 'awful': 0.0007, 'poor': 0.0007, 'fail': 0.0006
+                    },
+                    '2': {
+                        'okay': 0.0008, 'fine': 0.0007, 'good': 0.0006, 'nice': 0.0006, 'well': 0.0005,
+                        'better': 0.0005, 'alright': 0.0005, 'decent': 0.0004, 'fair': 0.0004, 'average': 0.0003
+                    },
+                    '4': {
+                        'love': 0.002, 'amazing': 0.0018, 'excellent': 0.0016, 'awesome': 0.0015, 'great': 0.0014,
+                        'best': 0.0013, 'wonderful': 0.0012, 'fantastic': 0.0011, 'perfect': 0.001, 'happy': 0.0009
+                    }
+                },
+                vocabulary: []
+            };
+        }
+
+        function preprocess(text) {
+            text = text.toLowerCase();
+            text = text.replace(/http\S+|www\S+|@\S+|#\S+/g, '');
+            text = text.replace(/[^a-zA-Z\s]/g, '');
+            const words = text.split(/\s+/).filter(w => w.length > 2);
+            return words;
+        }
+
+        function analyzeSentiment(text) {
+            if (!naiveBayesModel) {
+                loadFallbackModel();
+            }
+
+            const words = preprocess(text);
+            const scores = {};
+            
+            // Calculate scores for each class using Naive Bayes
+            for (const cls of naiveBayesModel.classes) {
+                scores[cls] = Math.log(naiveBayesModel.classPriors[cls] || 1 / naiveBayesModel.classes.length);
+                
+                for (const word of words) {
+                    const wordProb = naiveBayesModel.wordProbs[cls][word];
+                    if (wordProb) {
+                        scores[cls] += Math.log(wordProb);
+                    }
+                }
+            }
+            
+            // Find the class with highest score
+            let predictedClass = naiveBayesModel.classes[0];
+            let maxScore = scores[predictedClass];
+            
+            for (const cls of naiveBayesModel.classes) {
+                if (scores[cls] > maxScore) {
+                    maxScore = scores[cls];
+                    predictedClass = cls;
+                }
+            }
+            
+            // Calculate confidence using softmax
+            const maxScoreValue = Math.max(...Object.values(scores));
+            const expScores = {};
+            let sumExp = 0;
+            
+            for (const cls of naiveBayesModel.classes) {
+                expScores[cls] = Math.exp(scores[cls] - maxScoreValue);
+                sumExp += expScores[cls];
+            }
+            
+            const confidence = expScores[predictedClass] / sumExp;
+            
+            // Map class labels to sentiment
+            const sentimentMap = {
+                '0': { label: 'Negative', color: 'negative' },
+                '2': { label: 'Neutral', color: 'neutral' },
+                '4': { label: 'Positive', color: 'positive' }
+            };
+            
+            const sentiment = sentimentMap[predictedClass] || { label: 'Neutral', color: 'neutral' };
+            
+            return {
+                label: sentiment.label,
+                color: sentiment.color,
+                score: Math.min(0.5 + (confidence * 0.5), 0.99)
+            };
+        }
+
+        function getFormattedTime() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            const displayHours = hours % 12 || 12;
+            const month = now.toLocaleString('default', { month: 'short' });
+            const day = now.getDate();
+            const year = now.getFullYear();
+            return `${displayHours}:${minutes} ${ampm} · ${month} ${day}, ${year}`;
+        }
+
+        function postTweet() {
+            const textarea = document.getElementById('composeTextarea');
+            const content = textarea.value.trim();
+
+            if (content.length === 0) {
+                alert('Please write something!');
+                return;
+            }
+
+            const sentiment = analyzeSentiment(content);
+            const newPost = {
+                id: posts.length + 1,
+                author: {
+                    name: "You",
+                    handle: "@yourhandle",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=User"
+                },
+                content: content,
+                timestamp: getFormattedTime(),
+                date: new Date(),
+                sentiment: sentiment,
+                likes: 0,
+                replies: 0,
+                retweets: 0,
+                comments: []
+            };
+
+            posts.unshift(newPost);
+            textarea.value = '';
+            renderPosts();
+            updateDashboard();
+        }
+
+        function submitPost() {
+            const textarea = document.getElementById('modalTextarea');
+            const content = textarea.value.trim();
+
+            if (content.length === 0) {
+                alert('Please write something!');
+                return;
+            }
+
+            const sentiment = analyzeSentiment(content);
+            const newPost = {
+                id: posts.length + 1,
+                author: {
+                    name: "You",
+                    handle: "@yourhandle",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=User"
+                },
+                content: content,
+                timestamp: getFormattedTime(),
+                date: new Date(),
+                sentiment: sentiment,
+                likes: 0,
+                replies: 0,
+                retweets: 0,
+                comments: []
+            };
+
+            posts.unshift(newPost);
+            closePostModal();
+            renderPosts();
+            updateDashboard();
+        }
+
+        function openPostModal() {
+            document.getElementById('postModal').classList.add('active');
+            document.getElementById('modalTextarea').focus();
+        }
+
+        function closePostModal() {
+            document.getElementById('postModal').classList.remove('active');
+            document.getElementById('modalTextarea').value = '';
+        }
+
+        function goHome() {
+            document.querySelector('.main-content').classList.add('active');
+            document.querySelector('.dashboard').classList.remove('active');
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.querySelectorAll('.nav-item')[0].classList.add('active');
+        }
+
+        function goDashboard() {
+            document.querySelector('.main-content').classList.remove('active');
+            document.querySelector('.dashboard').classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.querySelectorAll('.nav-item')[1].classList.add('active');
+            setTimeout(() => {
+                if (dailyChart) {
+                    dailyChart.resize();
+                    weeklyChart.resize();
+                    monthlyChart.resize();
+                    yearlyChart.resize();
+                }
+            }, 100);
+        }
+
+        function getSentimentClass(color) {
+            const classes = {
+                positive: 'sentiment-positive',
+                negative: 'sentiment-negative',
+                neutral: 'sentiment-neutral'
+            };
+            return classes[color] || '';
+        }
+
+        function getSentimentBarClass(color) {
+            const classes = {
+                positive: 'sentiment-bar-positive',
+                negative: 'sentiment-bar-negative',
+                neutral: 'sentiment-bar-neutral'
+            };
+            return classes[color] || '';
+        }
+
+        function toggleComments(postId) {
+            const commentsSection = document.getElementById(`comments-${postId}`);
+            commentsSection.classList.toggle('active');
+        }
+
+        function addComment(postId) {
+            const input = document.getElementById(`comment-input-${postId}`);
+            const text = input.value.trim();
+
+            if (text.length === 0) return;
+
+            const post = posts.find(p => p.id === postId);
+            const sentiment = analyzeSentiment(text);
+
+            post.comments.push({
+                author: "You",
+                handle: "@yourhandle",
+                text: text,
+                sentiment: sentiment
+            });
+
+            input.value = '';
+            renderComments(postId);
+        }
+
+        function renderComments(postId) {
+            const post = posts.find(p => p.id === postId);
+            const commentsList = document.getElementById(`comments-list-${postId}`);
+
+            commentsList.innerHTML = post.comments.map(comment => `
+                <div class="comment-item">
+                    <div class="comment-author">${comment.author} ${comment.handle}</div>
+                    <div class="comment-text">${comment.text}</div>
+                    <span class="comment-sentiment comment-sentiment-${comment.sentiment.color}">
+                        ${comment.sentiment.label}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        function renderPosts() {
+            const container = document.getElementById('posts-container');
+            container.innerHTML = posts.map(post => `
+                <div class="post-card">
+                    <div class="post-header">
+                        <img src="${post.author.avatar}" alt="${post.author.name}" class="post-avatar">
+                        <div class="post-content-wrapper">
+                            <div class="post-author-info">
+                                <span class="post-author-name">${post.author.name}</span>
+                                <span class="post-author-handle">${post.author.handle}</span>
+                                <span class="post-timestamp">· ${post.timestamp}</span>
+                            </div>
+                            <p class="post-text">${post.content}</p>
+                            <div class="sentiment-box">
+                                <div class="sentiment-label">Sentiment</div>
+                                <div class="sentiment-value ${getSentimentClass(post.sentiment.color)}">
+                                    ${post.sentiment.label}
+                                </div>
+                                <div class="sentiment-bar-container">
+                                    <div class="sentiment-bar ${getSentimentBarClass(post.sentiment.color)}" 
+                                         style="width: ${post.sentiment.score * 100}%"></div>
+                                </div>
+                                <div class="sentiment-confidence">
+                                    Confidence: ${(post.sentiment.score * 100).toFixed(0)}%
+                                </div>
+                            </div>
+                            <div class="post-actions">
+                                <div class="action-group" onclick="toggleComments(${post.id})">
+                                    <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                    </svg>
+                                    <span>${post.replies + post.comments.length}</span>
+                                </div>
+                                <div class="action-group">
+                                    <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 17"></polyline>
+                                        <polyline points="17 6 23 6 23 12"></polyline>
+                                    </svg>
+                                    <span>${post.retweets}</span>
+                                </div>
+                                <div class="action-group">
+                                    <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                                    </svg>
+                                    <span>${post.likes}</span>
+                                </div>
+                                <div class="action-group">
+                                    <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="18" cy="5" r="3"></circle>
+                                        <circle cx="6" cy="12" r="3"></circle>
+                                        <circle cx="18" cy="19" r="3"></circle>
+                                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <div class="comments-section" id="comments-${post.id}">
+                                <div class="comment-form">
+                                    <input type="text" class="comment-input" id="comment-input-${post.id}" placeholder="Add a comment...">
+                                    <button class="comment-submit" onclick="addComment(${post.id})">Reply</button>
+                                </div>
+                                <div class="comments-list" id="comments-list-${post.id}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getSentimentDataByPeriod(period) {
+            const now = new Date();
+            let startDate = new Date();
+            let groupBy = 'day';
+
+            if (period === 'daily') {
+                startDate.setDate(now.getDate() - 1);
+                groupBy = 'hour';
+            } else if (period === 'weekly') {
+                startDate.setDate(now.getDate() - 7);
+                groupBy = 'day';
+            } else if (period === 'monthly') {
+                startDate.setMonth(now.getMonth() - 1);
+                groupBy = 'day';
+            } else if (period === 'yearly') {
+                startDate.setFullYear(now.getFullYear() - 1);
+                groupBy = 'month';
+            }
+
+            const data = { positive: 0, negative: 0, neutral: 0 };
+            posts.forEach(post => {
+                if (post.date >= startDate) {
+                    if (post.sentiment.color === 'positive') data.positive++;
+                    else if (post.sentiment.color === 'negative') data.negative++;
+                    else data.neutral++;
+                    
+                    post.comments.forEach(comment => {
+                        if (comment.sentiment.color === 'positive') data.positive++;
+                        else if (comment.sentiment.color === 'negative') data.negative++;
+                        else data.neutral++;
+                    });
+                }
+            });
+
+            return data;
+        }
+
+        function createChart(canvasId, data) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            return new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Positive', 'Negative', 'Neutral'],
+                    datasets: [{
+                        data: [data.positive, data.negative, data.neutral],
+                        backgroundColor: ['#31a24c', '#e0245e', '#ffc500'],
+                        borderColor: '#ffffff',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '65%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                    return context.label + ': ' + percentage + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateDashboard() {
+            let totalPosts = posts.length;
+            let positiveCount = 0;
+            let negativeCount = 0;
+
+            posts.forEach(post => {
+                if (post.sentiment.color === 'positive') positiveCount++;
+                else if (post.sentiment.color === 'negative') negativeCount++;
+
+                post.comments.forEach(comment => {
+                    totalPosts++;
+                    if (comment.sentiment.color === 'positive') positiveCount++;
+                    else if (comment.sentiment.color === 'negative') negativeCount++;
+                });
+            });
+
+            document.getElementById('totalPosts').textContent = totalPosts;
+            document.getElementById('positiveCount').textContent = positiveCount;
+            document.getElementById('negativeCount').textContent = negativeCount;
+
+            const dailyData = getSentimentDataByPeriod('daily');
+            const weeklyData = getSentimentDataByPeriod('weekly');
+            const monthlyData = getSentimentDataByPeriod('monthly');
+            const yearlyData = getSentimentDataByPeriod('yearly');
+
+            if (dailyChart) dailyChart.destroy();
+            if (weeklyChart) weeklyChart.destroy();
+            if (monthlyChart) monthlyChart.destroy();
+            if (yearlyChart) yearlyChart.destroy();
+
+            dailyChart = createChart('dailyChart', dailyData);
+            weeklyChart = createChart('weeklyChart', weeklyData);
+            monthlyChart = createChart('monthlyChart', monthlyData);
+            yearlyChart = createChart('yearlyChart', yearlyData);
+        }
+
+        // Load model on startup
+        loadModel();
+        
+        renderPosts();
+        updateDashboard();
+
+        document.getElementById('postModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closePostModal();
+            }
+        });
+    </script>
+</body>
+</html>

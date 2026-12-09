@@ -1,0 +1,47 @@
+{
+  "classes": ["0", "2", "4"],
+  "classPriors": {
+    "0": 0.25,
+    "2": 0.25,
+    "4": 0.5
+  },
+  "topWords": {
+    "0": {
+      "sad": 0.0015,
+      "hate": 0.0012,
+      "bad": 0.0011,
+      "terrible": 0.001,
+      "worst": 0.0009,
+      "angry": 0.0008,
+      "disappointed": 0.0008,
+      "awful": 0.0007,
+      "poor": 0.0007,
+      "fail": 0.0006
+    },
+    "2": {
+      "okay": 0.0008,
+      "fine": 0.0007,
+      "good": 0.0006,
+      "nice": 0.0006,
+      "well": 0.0005,
+      "better": 0.0005,
+      "great": 0.0005,
+      "like": 0.0004,
+      "love": 0.0004,
+      "best": 0.0004
+    },
+    "4": {
+      "love": 0.002,
+      "amazing": 0.0018,
+      "excellent": 0.0016,
+      "awesome": 0.0015,
+      "great": 0.0014,
+      "best": 0.0013,
+      "wonderful": 0.0012,
+      "fantastic": 0.0011,
+      "perfect": 0.001,
+      "happy": 0.0009
+    }
+  },
+  "description": "Naive Bayes sentiment classifier trained on Twitter sentiment dataset. Classes: 0=Negative, 2=Neutral, 4=Positive"
+}
